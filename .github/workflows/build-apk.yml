@@ -26,21 +26,60 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: APK derle
-        run: gradle assembleDebug --no-daemon
+      # Her sürüm aynı anahtarla imzalanmalı, yoksa telefonda güncelleme kurulamaz
+      - name: İmza anahtarını hazırla
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::KEYSTORE_BASE64 secret tanımlı değil"; exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
-      - name: APK'yı yeniden adlandır
-        run: cp app/build/outputs/apk/debug/app-debug.apk IngilizceGramer.apk
+      # İçerik sürümü: uygulama bu numaradan yeni içerik olup olmadığını anlar
+      - name: İçerik sürümünü yaz
+        run: echo "${{ github.run_number }}" > app/src/main/assets/content-version.txt
+
+      - name: APK derle
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: gradle assembleRelease --no-daemon
+
+      - name: Sürüm dosyalarını hazırla
+        run: |
+          mkdir dist
+          cp app/build/outputs/apk/release/app-release.apk dist/IngilizceGramer.apk
+          FILES=""
+          for f in app/src/main/assets/*; do
+            n=$(basename "$f")
+            [ "$n" = "content-version.txt" ] && continue
+            cp "$f" "dist/$n"
+            FILES="$FILES \"$n\","
+          done
+          VC=$(grep -oP 'versionCode\s+\K[0-9]+' app/build.gradle)
+          VN=$(grep -oP "versionName\s+'\K[^']+" app/build.gradle)
+          cat > dist/update.json <<EOF
+          {
+            "versionCode": $VC,
+            "versionName": "$VN",
+            "contentVersion": ${{ github.run_number }},
+            "files": [${FILES%,} ]
+          }
+          EOF
+          cat dist/update.json
+          python3 -c "import json;json.load(open('dist/update.json'))"
 
       - name: APK'yı Actions sayfasına yükle
         uses: actions/upload-artifact@v4
         with:
           name: IngilizceGramer-apk
-          path: IngilizceGramer.apk
+          path: dist/IngilizceGramer.apk
 
       - name: Releases sayfasında yayınla
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.${{ github.run_number }}
-          name: İngilizce Gramer v1.1.${{ github.run_number }}
-          files: IngilizceGramer.apk
+          tag_name: v${{ github.run_number }}
+          name: İngilizce Gramer (sürüm ${{ github.run_number }})
+          make_latest: true
+          files: dist/*

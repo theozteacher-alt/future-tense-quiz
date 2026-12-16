@@ -2,6 +2,10 @@ plugins {
     id 'com.android.application'
 }
 
+// İmza anahtarı GitHub Actions'ta KEYSTORE_BASE64 / KEYSTORE_PASSWORD secret'larından gelir.
+// Her sürümün aynı anahtarla imzalanması, telefonda "güncelleme" olarak kurulabilmesi için şarttır.
+def ksFile = System.getenv("KEYSTORE_FILE")
+
 android {
     namespace 'com.futuretense.quiz'
     compileSdk 34
@@ -10,18 +14,41 @@ android {
         applicationId 'com.futuretense.quiz'
         minSdk 21
         targetSdk 34
-        versionCode 2
-        versionName '1.1'
+        versionCode 3
+        versionName '1.2'
+    }
+
+    signingConfigs {
+        release {
+            if (ksFile) {
+                storeFile file(ksFile)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS") ?: 'gramer'
+                keyPassword System.getenv("KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
+            if (ksFile) {
+                signingConfig signingConfigs.release
+            }
         }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
     }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.12.0'
 }

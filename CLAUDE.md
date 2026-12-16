@@ -8,8 +8,18 @@ Bu repo "İngilizce Gramer" Android uygulamasıdır (eski adı: Future Tense Qui
 - Push sonrası GitHub Actions ("APK derle") APK'yı otomatik derler ve Releases'e yeni sürüm ekler.
   Claude derlemeyi `gh run watch` ile izler, bitince kullanıcıya Releases'teki indirme linkini
   ve APK dosyasını verir.
-- Her sürümde `app/build.gradle` içindeki `versionCode` 1 artırılır (telefonda güncelleme olarak
-  kurulabilmesi için), `versionName` uygun şekilde güncellenir. `applicationId` değiştirilmez.
+- Uygulama öğrencilere WhatsApp'tan **bir kez** APK olarak gönderilir; sonraki tüm güncellemeler
+  internetten otomatik gelir. Kullanıcıya indirme linki verilmez.
+- Güncelleme mekanizması: uygulama açılışta
+  `releases/latest/download/update.json` dosyasını okur.
+  - **Sadece içerik değiştiyse** (`app/src/main/assets/*`: cümleler, sorular, arayüz HTML/JS):
+    `versionCode` DEĞİŞTİRİLMEZ. Uygulama yeni içeriği sessizce indirir (öğrenci bir şey yapmaz).
+  - **Uygulamanın kendisi değiştiyse** (Java, AndroidManifest, res/, izinler, logo):
+    `versionCode` 1 artırılır, `versionName` güncellenir. Uygulama öğrenciye "Yeni sürüm var → Güncelle"
+    penceresi gösterir. Bunu mümkün olduğunca seyrek yap; değişiklikleri tercihen içerik tarafında çöz.
+- APK, GitHub secret'larındaki (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, alias `gramer`) sabit anahtarla
+  imzalanır. Anahtar ve `applicationId` ASLA değiştirilmez; değişirse telefonlar güncellemeyi kuramaz.
+- İçerik yeni Android özelliği gerektirmemeli (eski APK'larla da çalışmalı); gerekiyorsa versionCode artırılır.
 - Sadece belge/README değişikliklerinde commit mesajına `[skip ci]` eklenir (gereksiz sürüm çıkmasın).
 
 ## Yapı
@@ -17,7 +27,8 @@ Bu repo "İngilizce Gramer" Android uygulamasıdır (eski adı: Future Tense Qui
 - `app/src/main/assets/modals.js` – Modal Verbs cümleleri (İngilizce + Türkçe, bölümler)
 - `app/src/main/java/com/futuretense/quiz/MainActivity.java` – WebView + Android TextToSpeech köprüsü (`window.AndroidTTS`, en-US / Amerikan aksanı)
 - `app/src/main/res/mipmap-*` – kullanıcının verdiği "English" logosundan üretilen uygulama simgeleri
-- `.github/workflows/build-apk.yml` – APK derleme ve Releases'e yükleme
+- `.github/workflows/build-apk.yml` – imzalı APK derleme; Releases'e APK + update.json + içerik dosyalarını yükler
+- `app/src/main/assets/content-version.txt` – derlemede run_number ile yazılır (içerik sürümü)
 
 ## İçerik kuralları
 - Yeni cümleler her zaman İngilizce + Türkçe birlikte eklenir; başlıklar iki dilde yazılır.

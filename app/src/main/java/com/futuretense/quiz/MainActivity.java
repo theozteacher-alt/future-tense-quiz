@@ -1,8 +1,14 @@
 package com.futuretense.quiz;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
@@ -10,16 +16,41 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
+import androidx.core.content.FileProvider;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.Locale;
 import java.util.Set;
 
 public class MainActivity extends Activity {
 
+    /** Her sürümde update.json, APK ve içerik dosyaları bu adresten (son GitHub sürümü) alınır. */
+    private static final String UPDATE_BASE =
+            "https://github.com/theozteacher-alt/future-tense-quiz/releases/latest/download/";
+    private static final String APK_NAME = "IngilizceGramer.apk";
+
     private WebView webView;
     private TextToSpeech tts;
     private volatile boolean ttsReady = false;
 
+    private File pendingApk = null;      // izin verildikten sonra kurulacak APK
+    private boolean updateDialogShown = false;
+
+    // ------------------------------------------------------------------
+    // Açılış
+    // ------------------------------------------------------------------
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -41,11 +72,263 @@ public class MainActivity extends Activity {
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
         } else {
-            webView.loadUrl("file:///android_asset/index.html");
+            webView.loadUrl(startUrl());
+        }
+
+        checkForUpdates();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Kullanıcı "bilinmeyen kaynak" iznini verip geri döndüyse kurulumu başlat
+        if (pendingApk != null && canInstall()) {
+            File apk = pendingApk;
+            pendingApk = null;
+            launchInstaller(apk);
         }
     }
 
-    /** Amerikan İngilizcesi (en-US) metin okuma motorunu hazırlar. */
+    // ------------------------------------------------------------------
+    // İçerik: indirilmiş yeni içerik varsa onu, yoksa APK içindekini aç
+    // ------------------------------------------------------------------
+    private File contentDir() { return new File(getFilesDir(), "content"); }
+
+    private int bundledContentVersion() {
+        try (InputStream in = getAssets().open("content-version.txt")) {
+            return Integer.parseInt(new String(readAll(in), "UTF-8").trim());
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private int downloadedContentVersion() {
+        File f = new File(contentDir(), "content-version.txt");
+        if (!f.exists()) return -1;
+        try (InputStream in = new FileInputStream(f)) {
+            return Integer.parseInt(new String(readAll(in), "UTF-8").trim());
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    private String startUrl() {
+        File index = new File(contentDir(), "index.html");
+        if (index.exists() && downloadedContentVersion() > bundledContentVersion()) {
+            return Uri.fromFile(index).toString();
+        }
+        return "file:///android_asset/index.html";
+    }
+
+    private int installedVersionCode() {
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return pi.versionCode;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Otomatik güncelleme
+    // ------------------------------------------------------------------
+    private void checkForUpdates() {
+        new Thread(() -> {
+            try {
+                JSONObject info = new JSONObject(new String(download(UPDATE_BASE + "update.json"), "UTF-8"));
+                int remoteCode = info.optInt("versionCode", 0);
+                int remoteContent = info.optInt("contentVersion", 0);
+
+                if (remoteCode > installedVersionCode()) {
+                    // Uygulamanın kendisi değişti: kullanıcıdan "Güncelle" onayı istenir
+                    runOnUiThread(() -> showAppUpdateDialog(info.optString("versionName", "")));
+                    return;
+                }
+
+                int current = Math.max(bundledContentVersion(), downloadedContentVersion());
+                if (remoteContent > current) {
+                    // Sadece içerik değişti: sessizce indir
+                    JSONArray files = info.optJSONArray("files");
+                    if (files == null || files.length() == 0) return;
+                    File tmp = new File(getFilesDir(), "content_tmp");
+                    deleteRecursive(tmp);
+                    if (!tmp.mkdirs()) return;
+                    for (int i = 0; i < files.length(); i++) {
+                        String name = files.getString(i);
+                        if (name.contains("/") || name.contains("..")) continue;
+                        writeFile(new File(tmp, name), download(UPDATE_BASE + name));
+                    }
+                    writeFile(new File(tmp, "content-version.txt"),
+                            String.valueOf(remoteContent).getBytes("UTF-8"));
+                    File dir = contentDir();
+                    deleteRecursive(dir);
+                    if (!tmp.renameTo(dir)) return;
+                    runOnUiThread(this::applyNewContent);
+                }
+            } catch (Exception ignored) {
+                // İnternet yoksa veya sunucuya ulaşılamazsa uygulama mevcut içerikle çalışır
+            }
+        }).start();
+    }
+
+    /** Yeni içerik hazır: kullanıcı ana menüdeyse hemen yükle, değilse bir sonraki açılışta. */
+    private void applyNewContent() {
+        webView.evaluateJavascript("(typeof appScreen === 'string' ? appScreen : 'menu')", value -> {
+            if (value != null && value.contains("menu")) {
+                webView.loadUrl(startUrl());
+                Toast.makeText(this, "Yeni içerik yüklendi", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void showAppUpdateDialog(String versionName) {
+        if (updateDialogShown || isFinishing()) return;
+        updateDialogShown = true;
+        new AlertDialog.Builder(this)
+                .setTitle("Yeni sürüm var")
+                .setMessage("Uygulamanın yeni sürümü hazır" +
+                        (versionName.isEmpty() ? "" : " (" + versionName + ")") +
+                        ".\n\nGüncellemek için \"Güncelle\"ye dokun, sonra açılan ekranda \"Güncelle\" / \"Yükle\"yi seç.")
+                .setPositiveButton("Güncelle", (d, w) -> downloadAndInstallApk())
+                .setNegativeButton("Sonra", null)
+                .show();
+    }
+
+    private void downloadAndInstallApk() {
+        final AlertDialog progress = new AlertDialog.Builder(this)
+                .setTitle("İndiriliyor")
+                .setMessage("Yeni sürüm indiriliyor, lütfen bekle...")
+                .setCancelable(false)
+                .show();
+        new Thread(() -> {
+            try {
+                File dir = Build.VERSION.SDK_INT >= 24 || getExternalCacheDir() == null
+                        ? new File(getCacheDir(), "updates")
+                        : new File(getExternalCacheDir(), "updates");
+                dir.mkdirs();
+                File apk = new File(dir, APK_NAME);
+                writeFile(apk, download(UPDATE_BASE + APK_NAME));
+                runOnUiThread(() -> {
+                    progress.dismiss();
+                    if (canInstall()) {
+                        launchInstaller(apk);
+                    } else {
+                        pendingApk = apk;
+                        askInstallPermission();
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    progress.dismiss();
+                    Toast.makeText(this, "İndirilemedi. İnternet bağlantını kontrol et.", Toast.LENGTH_LONG).show();
+                    updateDialogShown = false;
+                });
+            }
+        }).start();
+    }
+
+    private boolean canInstall() {
+        return Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls();
+    }
+
+    private void askInstallPermission() {
+        new AlertDialog.Builder(this)
+                .setTitle("Bir kerelik izin")
+                .setMessage("Güncellemeyi kurabilmek için bir kere izin vermen gerekiyor.\n\n" +
+                        "Açılan ekranda \"Bu kaynaktan izin ver\" seçeneğini aç, sonra geri dön.")
+                .setPositiveButton("Tamam", (d, w) -> {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:" + getPackageName())));
+                    } catch (Exception e) {
+                        startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+                    }
+                })
+                .setNegativeButton("Vazgeç", (d, w) -> pendingApk = null)
+                .show();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void launchInstaller(File apk) {
+        try {
+            Uri uri;
+            Intent intent;
+            if (Build.VERSION.SDK_INT >= 24) {
+                uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", apk);
+                intent = new Intent(Intent.ACTION_INSTALL_PACKAGE);
+                intent.setData(uri);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } else {
+                apk.setReadable(true, false);
+                uri = Uri.fromFile(apk);
+                intent = new Intent(Intent.ACTION_VIEW);
+                intent.setDataAndType(uri, "application/vnd.android.package-archive");
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(this, "Kurulum ekranı açılamadı.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Yardımcılar
+    // ------------------------------------------------------------------
+    private static byte[] download(String address) throws Exception {
+        HttpURLConnection c = null;
+        try {
+            String url = address;
+            // GitHub indirme bağlantıları başka bir alan adına yönlendirir; elle takip edilir
+            for (int hop = 0; hop < 6; hop++) {
+                c = (HttpURLConnection) new URL(url).openConnection();
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(60000);
+                c.setInstanceFollowRedirects(false);
+                c.setRequestProperty("User-Agent", "IngilizceGramer-Android");
+                int code = c.getResponseCode();
+                if (code >= 300 && code < 400) {
+                    String loc = c.getHeaderField("Location");
+                    c.disconnect();
+                    if (loc == null) throw new Exception("redirect without location");
+                    url = new URL(new URL(url), loc).toString();
+                    continue;
+                }
+                if (code != 200) throw new Exception("HTTP " + code);
+                try (InputStream in = c.getInputStream()) {
+                    return readAll(in);
+                }
+            }
+            throw new Exception("too many redirects");
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    private static byte[] readAll(InputStream in) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        return out.toByteArray();
+    }
+
+    private static void writeFile(File f, byte[] data) throws Exception {
+        try (OutputStream out = new FileOutputStream(f)) {
+            out.write(data);
+        }
+    }
+
+    private static void deleteRecursive(File f) {
+        if (f == null || !f.exists()) return;
+        File[] kids = f.listFiles();
+        if (kids != null) for (File k : kids) deleteRecursive(k);
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
+    }
+
+    // ------------------------------------------------------------------
+    // Ses: Amerikan İngilizcesi (en-US)
+    // ------------------------------------------------------------------
     private void initTts() {
         tts = new TextToSpeech(this, status -> {
             if (status != TextToSpeech.SUCCESS) return;
@@ -53,7 +336,6 @@ public class MainActivity extends Activity {
             if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
                 return;
             }
-            // Mümkünse çevrimdışı, yüksek kaliteli bir en-US sesi seç
             try {
                 Set<Voice> voices = tts.getVoices();
                 Voice best = null;
@@ -71,7 +353,6 @@ public class MainActivity extends Activity {
                 }
                 if (best != null) tts.setVoice(best);
             } catch (Exception ignored) {
-                // Bazı motorlar ses listesini desteklemez; Locale.US yeterli
             }
             tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override
@@ -103,8 +384,7 @@ public class MainActivity extends Activity {
             try { r = Float.parseFloat(rate); } catch (Exception ignored) { }
             tts.setSpeechRate(r);
             String uid = (id == null || id.isEmpty()) ? "u" + System.currentTimeMillis() : id;
-            Bundle params = new Bundle();
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, uid);
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, new Bundle(), uid);
         }
 
         @JavascriptInterface
