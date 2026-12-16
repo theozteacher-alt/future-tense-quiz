@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Yeni sürümün kurulum ekranını açabilmek için -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Öğretmen paneli: optik formu kamerayla okumak için -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- Android 11+ cihazlarda metin okuma (TTS) motorunu bulabilmek için -->
     <queries>

@@ -1,7 +1,14 @@
 package com.futuretense.quiz;
 
 import android.app.Activity;
+import android.Manifest;
 import android.app.AlertDialog;
+import android.content.pm.PackageManager;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.graphics.Color;
@@ -49,6 +56,10 @@ public class MainActivity extends Activity {
     private boolean updateDialogShown = false;
     private long lastCheck = 0;
     private boolean contentPending = false;
+    private PermissionRequest pendingPerm;
+    private ValueCallback<Uri[]> fileCb;
+    private WebView printView;
+    private static final int REQ_CAM = 42, REQ_FILE = 43;
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
 
     // ------------------------------------------------------------------
@@ -76,6 +87,29 @@ public class MainActivity extends Activity {
                     return true;
                 }
                 return false;
+            }
+        });
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        webView.setWebChromeClient(new WebChromeClient() {
+            // Optik okuma için kamera izni
+            @Override
+            public void onPermissionRequest(final PermissionRequest r) {
+                runOnUiThread(() -> {
+                    if (hasCamera()) r.grant(r.getResources());
+                    else { pendingPerm = r; requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAM); }
+                });
+            }
+            // "Fotoğraftan oku": galeriden resim seçme
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("image/*");
+                try { startActivityForResult(Intent.createChooser(i, "Fotoğraf seç"), REQ_FILE); }
+                catch (Exception e) { fileCb = null; return false; }
+                return true;
             }
         });
         webView.addJavascriptInterface(new TtsBridge(), "AndroidTTS");
@@ -141,6 +175,46 @@ public class MainActivity extends Activity {
             return Uri.fromFile(index).toString();
         }
         return "file:///android_asset/index.html";
+    }
+
+    private boolean hasCamera() {
+        return Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        if (code == REQ_CAM && pendingPerm != null) {
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) pendingPerm.grant(pendingPerm.getResources());
+            else pendingPerm.deny();
+            pendingPerm = null;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code == REQ_FILE && fileCb != null) {
+            fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+            fileCb = null;
+        }
+    }
+
+    /** Optik formu Android yazdırma ekranına gönderir (yazıcı ya da "PDF olarak kaydet"). */
+    private void printHtmlNow(String html, String name) {
+        printView = new WebView(this);
+        printView.setWebViewClient(new WebViewClient() {
+            boolean done = false;
+            @Override
+            public void onPageFinished(WebView v, String u) {
+                if (done) return;
+                done = true;
+                PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
+                pm.print(name, v.createPrintDocumentAdapter(name),
+                        new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+            }
+        });
+        printView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
     }
 
     private void openExternal(String url) {
@@ -427,6 +501,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void stop() {
             if (tts != null) tts.stop();
+        }
+
+        @JavascriptInterface
+        public void printHtml(String html, String name) {
+            runOnUiThread(() -> printHtmlNow(html, name == null ? "Optik Form" : name));
         }
 
         @JavascriptInterface

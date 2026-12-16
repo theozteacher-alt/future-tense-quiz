@@ -27,6 +27,8 @@ Bu repo "İngilizce Gramer" Android uygulamasıdır (eski adı: Future Tense Qui
 - `app/src/main/assets/modals.js` – Modal Verbs cümleleri (İngilizce + Türkçe, bölümler)
 - `app/src/main/java/com/futuretense/quiz/MainActivity.java` – WebView + Android TextToSpeech köprüsü (`window.AndroidTTS`, en-US / Amerikan aksanı)
 - `app/src/main/res/mipmap-*` – kullanıcının verdiği "English" logosundan üretilen uygulama simgeleri
+- `app/src/main/assets/omr.js` – Öğretmen Paneli (PIN): cevap anahtarları, 20 soruluk A4 optik form (yazdır/PDF), kamerayla optik okuma, sonuçlar. Veriler sadece öğretmenin telefonunda (localStorage). Öğrenci isimleri `omr_students` anahtarına eklenecek (form ve okuma ekranında kullanılır).
+- `app/src/main/assets/questions.js` – Konulara Göre Sorular (içerikten otomatik üretilir)
 - `.github/workflows/build-apk.yml` – imzalı APK derleme; Releases'e APK + update.json + içerik dosyalarını yükler
 - `app/src/main/assets/content-version.txt` – derlemede run_number ile yazılır (içerik sürümü)
 
