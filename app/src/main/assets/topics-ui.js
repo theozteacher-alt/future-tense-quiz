@@ -123,7 +123,7 @@ function themeView(ti, si) {
   const short = s => s.replace(/\s*\(.*$/, "").replace(/^Kelimeler.*/, "📗 Kelimeler").replace(/^Kalıp İfadeler.*/, "💬 Kalıp İfadeler");
   const tabs = th.sections.map((s, k) => `<button data-k="${k}" class="${k === si ? "on" : ""}" style="${k === si ? "background:" + th.c : ""}">${esc(short(s.title) || "Genel")}</button>`).join("");
   const speakItems = [];
-  let html = "";
+  let html = "", qn = 0;
   sec.blocks.forEach((b, k) => {
     const id = "b" + k;
     if (b.t === "p") html += `<p class="tp">${esc(b.x)}</p>`;
@@ -142,6 +142,11 @@ function themeView(ti, si) {
         <div class="wb"><button class="say wsay" data-say="${esc(b.w)}" data-id="${id}"><span class="spk">🔊</span><span><b>${esc(b.w)}</b> <i class="wk">${esc(b.k)}</i></span></button>
         <div class="wtr">${esc(b.tr)}</div>
         ${b.ex ? `<button class="say exsay" data-say="${esc(b.ex)}" data-id="${id}"><span class="spk sm">🔈</span><span>${esc(b.ex)}</span></button>` : ""}</div></div>`;
+    } else if (b.t === "q") {
+      qn = (qn || 0) + 1;
+      html += `<div class="qcard" data-a="${b.a}"><div class="qq"><b>${qn}.</b> ${esc(b.q)}</div>
+        ${b.o.map((o, j) => `<button class="opt qo" data-j="${j}"><span class="l">${"ABCDE"[j]})</span><span>${esc(o)}</span></button>`).join("")}
+        <div class="qfb" hidden></div><div class="qex" hidden>${esc(b.e)}</div></div>`;
     } else if (b.t === "ph") {
       speakItems.push({ text: b.en, id });
       html += `<div class="mcard ex" id="${id}" style="--sec:${th.c}"><span class="emo">💬</span>
@@ -170,6 +175,16 @@ function themeView(ti, si) {
   app.querySelectorAll(".say").forEach(b => b.addEventListener("click", () => say(b.dataset.say, b.dataset.id)));
   const pa = document.getElementById("playAll");
   if (pa) pa.addEventListener("click", () => { if (playQueue.length || playingId) { stopSpeech(); return; } playAll(speakItems); });
+  app.querySelectorAll(".qcard").forEach(card => card.querySelectorAll(".qo").forEach(btn => btn.addEventListener("click", () => {
+    if (card.dataset.done) return;
+    card.dataset.done = 1;
+    const a = +card.dataset.a, j = +btn.dataset.j;
+    card.querySelectorAll(".qo").forEach((x, k) => { x.disabled = true; if (k === a) x.classList.add("correct"); else if (k === j) x.classList.add("wrong"); });
+    const fb = card.querySelector(".qfb"); fb.hidden = false;
+    fb.className = "qfb fb " + (j === a ? "ok" : "bad");
+    fb.innerHTML = j === a ? "<b>Doğru!</b>" : `<b>Yanlış. Doğru cevap: ${"ABCDE"[a]}</b>`;
+    card.querySelector(".qex").hidden = false;
+  })));
   const sl = document.getElementById("slow");
   if (sl) sl.addEventListener("click", e => { speechRate = speechRate < 1 ? 1.0 : 0.7; e.currentTarget.classList.toggle("on", speechRate < 1); });
   const ht = document.getElementById("hideTr");
@@ -202,4 +217,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   .wcard.playing{box-shadow:0 0 0 2.5px var(--sec)}.wb{flex:1}.wk{color:var(--muted);font-size:13px}.wtr{color:var(--sec);font-weight:600;margin:0 0 2px 40px;font-size:14px}
   .exsay{font-size:14px;color:var(--muted)}.spk.sm{width:24px;height:24px;font-size:12px;opacity:.85}
   .hide-tr .wtr{display:none}
+  .qcard{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+  .qq{font-size:15px;line-height:1.5;margin-bottom:10px}.qcard .opt{font-size:14px;padding:10px 12px;margin-bottom:8px}
+  .qex{font-size:14px;color:var(--ink);background:var(--brand-soft);border-radius:8px;padding:10px 12px;margin-top:8px;line-height:1.45}
 </style>`);
