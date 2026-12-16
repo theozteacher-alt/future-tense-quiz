@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Future Tense Quiz</title>
+<style>
+  :root {
+    --bg: #f6f1f3; --card: #ffffff; --ink: #2a1a22; --muted: #7a6670;
+    --brand: #5c1a33; --brand-soft: #f0e2e8; --ok: #1f7a4d; --ok-bg: #e3f4ea;
+    --bad: #b3261e; --bad-bg: #fbe6e4; --line: #e6dbe0;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; }
+  header { background: var(--brand); color: #fff; padding: 16px 18px 14px; position: sticky; top: 0; z-index: 5; }
+  header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  header .sub { font-size: 13px; opacity: .8; margin-top: 2px; }
+  .bar { height: 4px; background: rgba(255,255,255,.25); border-radius: 2px; margin-top: 10px; overflow: hidden; }
+  .bar > div { height: 100%; background: #fff; width: 0; transition: width .25s; }
+  main { padding: 16px; max-width: 640px; margin: 0 auto; }
+  .card { background: var(--card); border-radius: 14px; padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .tag { background: var(--brand-soft); color: var(--brand); padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+  .q { font-size: 17px; line-height: 1.5; margin: 4px 0 16px; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left;
+    background: #fff; border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 14px;
+    margin-bottom: 10px; font-size: 15px; color: var(--ink); cursor: pointer; font-family: inherit; }
+  .opt .l { font-weight: 700; color: var(--brand); min-width: 18px; }
+  .opt.correct { border-color: var(--ok); background: var(--ok-bg); }
+  .opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
+  .opt:disabled { cursor: default; }
+  .fb { border-radius: 10px; padding: 12px 14px; margin-top: 6px; font-size: 14px; line-height: 1.45; }
+  .fb.ok { background: var(--ok-bg); color: var(--ok); }
+  .fb.bad { background: var(--bad-bg); color: var(--bad); }
+  .fb b { display: block; margin-bottom: 4px; }
+  .fb span { color: var(--ink); }
+  .btn { display: block; width: 100%; border: 0; border-radius: 10px; padding: 14px; font-size: 16px;
+    font-weight: 600; background: var(--brand); color: #fff; margin-top: 14px; font-family: inherit; cursor: pointer; }
+  .btn.ghost { background: transparent; color: var(--brand); border: 1.5px solid var(--brand); }
+  .btn:disabled { opacity: .4; }
+  .sections label { display: flex; align-items: center; gap: 10px; padding: 12px 4px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .sections label:last-child { border-bottom: 0; }
+  .sections input { width: 20px; height: 20px; accent-color: var(--brand); }
+  .sections .n { margin-left: auto; color: var(--muted); font-size: 13px; }
+  .row { display: flex; gap: 10px; }
+  .row .btn { margin-top: 10px; }
+  .toggle { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 15px; }
+  .toggle input { width: 20px; height: 20px; accent-color: var(--brand); }
+  .score { text-align: center; padding: 8px 0 4px; }
+  .score .big { font-size: 48px; font-weight: 700; color: var(--brand); }
+  .score .pct { color: var(--muted); }
+  .review { margin-top: 16px; }
+  .review .item { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.45; }
+  .review .item:last-child { border-bottom: 0; }
+  .review .h { font-weight: 600; margin-bottom: 2px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  h2 { font-size: 17px; margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Future Tense Quiz</h1>
+  <div class="sub" id="sub">Hit the Target – YDT Grade 11</div>
+  <div class="bar"><div id="prog"></div></div>
+</header>
+<main id="app"></main>
+
+<script>
+const QUESTIONS = [
+  // Tenses – Test 1
+  { s: "Tenses – Test 1", n: 7, q: "Urban air quality ---- when governments ---- stricter regulations on harmful emissions.",
+    o: ["will improve / make","improved / have made","improves / will make","has improved / made","was improving / were making"], a: 0,
+    e: "Zaman bağlacı (when) ile kurulan yan cümlede present, ana cümlede will kullanılır." },
+  { s: "Tenses – Test 1", n: 14, q: "Currently, NASA’s Europa Clipper ---- testing, and probably, it ---- Jupiter in six years.",
+    o: ["is undergoing / will orbit","was undergoing / is orbiting","undergoes / orbits","has undergone / orbited","underwent / has orbited"], a: 0,
+    e: "\"Currently\" → present continuous; \"in six years\" → will." },
+  { s: "Tenses – Test 1", n: 15, q: "As carbon emissions ---- at this rate, the Earth’s temperature ---- 2.5°C in 2100.",
+    o: ["increased / rises","have increased / rose","were increasing / was rising","will increase / has risen","increase / will rise"], a: 4,
+    e: "\"as\" yan cümlesinde present; \"in 2100\" → will." },
+  { s: "Tenses – Test 1", n: 17, q: "Remote work ---- in popularity in the past five years, and this trend ---- wider soon.",
+    o: ["has grown / will get","grew / gets","was growing / got","grows / is going to get","is growing / has got"], a: 0,
+    e: "\"in the past five years\" → present perfect; \"soon\" → will." },
+  { s: "Tenses – Test 1", n: 18, q: "Türkiye ---- the last qualifiers; it ---- the European Football Championship next June.",
+    o: ["passes / joins","will pass / has joined","has passed / joined","was passing / will join","passed / is joining"], a: 4,
+    e: "Geçmişte tamamlanan eleme → past simple; \"next June\" için planlanmış gelecek → present continuous." },
+
+  // Tenses – Test 2
+  { s: "Tenses – Test 2", n: 2, q: "As innovations ---- to develop, future astronomers ---- advanced telescopes to explore new galaxies.",
+    o: ["continue / will be using","continued / have used","had continued / will have used","will continue / are going to use","have continued / had used"], a: 0,
+    e: "\"as\" yan cümlesinde present; gelecekte devam eden eylem → future continuous." },
+  { s: "Tenses – Test 2", n: 7, q: "This time tomorrow, the Indian cricket team ---- against Australia in a crucial match, and the players ---- hard for weeks.",
+    o: ["will have played / will be practising","will be playing / have been practising","was going to play / have practised","is going to play / had been practising","will have been playing / had practised"], a: 1,
+    e: "\"This time tomorrow\" → future continuous; \"for weeks\" (şu ana kadar) → present perfect continuous." },
+  { s: "Tenses – Test 2", n: 8, q: "By the time 2040 ----, the French Republic ---- the sale of new petrol- and diesel-fuelled cars.",
+    o: ["will have arrived / has banned","arrives / will have banned","has arrived / will be banning","will arrive / is going to ban","is going to arrive / bans"], a: 1,
+    e: "\"By the time\" + present simple, ana cümlede future perfect." },
+  { s: "Tenses – Test 2", n: 12, q: "Ice loss from Greenland and Antarctica ---- in recent years; this ---- a future threat to coastal communities.",
+    o: ["accelerated / had posed","is accelerating / has posed","had accelerated / was going to pose","has been accelerating / will pose","was accelerating / is going to pose"], a: 3,
+    e: "\"in recent years\" → present perfect continuous; \"a future threat\" → will." },
+  { s: "Tenses – Test 2", n: 16, q: "As long as people ---- greenhouse gases to the atmosphere, the effects of human-caused global warming ---- worse.",
+    o: ["add / will get","added / have got","were adding / got","will add / get","have added / were getting"], a: 0,
+    e: "\"As long as\" (koşul) yan cümlede present, ana cümlede will." },
+  { s: "Tenses – Test 2", n: 17, q: "Online shopping ---- rapidly in every aspect of life over the past ten years, and it seems that it ---- to grow.",
+    o: ["was going to increase / continued","increased / had been continuing","will be increasing / was continuing","is increasing / will have continued","has been increasing / will continue"], a: 4,
+    e: "\"over the past ten years\" → present perfect continuous; gelecekteki devam → will." },
+  { s: "Tenses – Test 2", n: 18, q: "The company ---- its revenue tenfold three years from now, as they ---- new partner businesses.",
+    o: ["increased / will launch","increases / are going to launch","will have increased / have launched","has increased / will have launched","was increasing / launched"], a: 2,
+    e: "\"three years from now\" → future perfect; ortaklıkların kurulmuş olması → present perfect." },
+  { s: "Tenses – Test 2", n: 19, q: "Since technology has developed beyond people’s expectations, humans ---- for years that robots ---- their jobs.",
+    o: ["had worried / have taken over","worried / were going to take over","have worried / will take over","are going to worry / had taken over","worry / will have taken over"], a: 2,
+    e: "\"for years\" → present perfect; robotların gelecekte işleri alması → will." },
+
+  // Tenses – Test 3
+  { s: "Tenses – Test 3", n: 1, q: "Space agencies ---- more powerful telescopes into orbit to observe unknown galaxies by the time we ---- the middle of the century.",
+    o: ["will have launched / reach","are going to launch / reached","launch / were going to reach","had launched / had reached","will launch / have reached"], a: 0,
+    e: "\"By the time\" + present simple, ana cümlede future perfect." },
+  { s: "Tenses – Test 3", n: 4, q: "According to the news, programmers ---- more complex algorithms by the end of the decade, and we ---- progress in artificial intelligence.",
+    o: ["have been creating / have seen","are going to create / had seen","will be creating / have been seeing","had been creating / were going to see","will have been creating / will be seeing"], a: 4,
+    e: "\"by the end of the decade\" → future perfect continuous; gelecekte süregelen gözlem → future continuous." },
+  { s: "Tenses – Test 3", n: 5, q: "Many ancient buildings ---- for centuries, and without doubt, they ---- as lasting symbols of history and architecture for future generations.",
+    o: ["have stood / had been serving","have been standing / will be serving","had been standing / are going to serve","will be standing / have been serving","stood / will have been serving"], a: 1,
+    e: "\"for centuries\" → present perfect continuous; \"for future generations\" → future continuous." },
+  { s: "Tenses – Test 3", n: 8, q: "Researchers at Yale University ---- a study on the bodily effects of caffeine this week; they ---- data from over 500 participants by Friday.",
+    o: ["will be doing / have been collecting","were doing / had been collecting","have done / were going to collect","are doing / will have collected","have been doing / collected"], a: 3,
+    e: "\"this week\" içinde süren iş → present continuous; \"by Friday\" → future perfect." },
+  { s: "Tenses – Test 3", n: 9, q: "Tourists ---- Prague’s historic city centre from the new observation deck when the municipality ---- the restoration of the old town hall.",
+    o: ["have enjoyed / is going to finish","will have enjoyed / will finish","are enjoying / will have finished","have been enjoying / finished","will be enjoying / finishes"], a: 4,
+    e: "\"when\" yan cümlesinde present simple; o anda sürüyor olacak eylem → future continuous." },
+  { s: "Tenses – Test 3", n: 12, q: "Artificial intelligence ---- remarkable advancements in the past decade; undoubtedly, it ---- various fields in the next decade.",
+    o: ["has made / will be shaping","made / shapes","was making / will have shaped","will be making / has shaped","has been making / is shaping"], a: 0,
+    e: "\"in the past decade\" → present perfect; \"in the next decade\" → future continuous." },
+  { s: "Tenses – Test 3", n: 13, q: "By 2050, nearly half of the global population ---- myopia, and about one-fifth ---- a higher risk of blindness due to excessive screen time.",
+    o: ["has been developing / faced","develops / will be facing","is going to develop / has faced","has developed / is facing","will have developed / will face"], a: 4,
+    e: "\"By 2050\" → future perfect; ikinci boşlukta will." },
+  { s: "Tenses – Test 3", n: 17, q: "With an increase in population, the amount of land ----; therefore, experts believe we ---- artificial foods like lab-grown meat by 2050.",
+    o: ["decreases / will be eating","has decreased / eat","is decreasing / have been eating","decreased / will have eaten","was decreasing / have eaten"], a: 0,
+    e: "Genel gerçek → present simple; 2050'de süren durum → future continuous." },
+  { s: "Tenses – Test 3", n: 19, q: "After striking an iceberg, the Titanic ---- to the bottom of the ocean, and the passengers and crew ---- to find ways to survive.",
+    o: ["was sinking / had been trying","sank / were going to try","have sunk / had tried","have been sinking / have tried","was going to sink / tried"], a: 4,
+    e: "Geçmişe göre kaçınılmaz gelecek → was going to (future in the past); ardından past simple." },
+
+  // Consolidation – Test 1
+  { s: "Consolidation – Test 1", n: 14, q: "In the 2000s, more than 50 per cent of the world’s population ---- in urban areas; by 2050, that percentage ---- to over 70 per cent.",
+    o: ["has been living / had increased","had been living / increased","was living / will have increased","had lived / will be increasing","lived / has increased"], a: 2,
+    e: "\"In the 2000s\" → past continuous; \"by 2050\" → future perfect." },
+  { s: "Consolidation – Test 1", n: 19, q: "Winter Storm Indigo ---- ice and snow to the Northwest and ---- snowfall across the Midwest and East until the end of the week.",
+    o: ["has brought / will spread","will bring / has spread","is bringing / spread","brings / was spreading","was bringing / spreads"], a: 0,
+    e: "Şimdiye kadar getirdiği → present perfect; \"until the end of the week\" → will." },
+
+  // Consolidation – Test 2
+  { s: "Consolidation – Test 2", n: 11, q: "A group of biologists ---- a blue whale in the Atlantic Ocean, and they ---- valuable data on its migration patterns by the end of this year.",
+    o: ["are monitoring / have been gathering","monitor / will have been gathering","will be monitoring / had been gathering","have been monitoring / will have gathered","had been monitoring / are going to gather"], a: 3,
+    e: "Bir süredir devam eden izleme → present perfect continuous; \"by the end of this year\" → future perfect." },
+  { s: "Consolidation – Test 2", n: 17, q: "In recent years, scientists ---- mini organs via 3D bioprinting; within a decade, this technology ---- the field of medicine.",
+    o: ["were creating / has transformed","have created / will transform","create / transforms","will have created / will be transforming","are creating / had transformed"], a: 1,
+    e: "\"In recent years\" → present perfect; \"within a decade\" → will." },
+  { s: "Consolidation – Test 2", n: 20, q: "Today, many transport firms ---- to create self-driving cars; there is a great chance that it ---- traffic and enhance safety on the roads.",
+    o: ["are going to work / has reduced","will be working / reduced","worked / is reducing","have worked / had reduced","are working / will reduce"], a: 4,
+    e: "\"Today\" → present continuous; \"there is a great chance\" (tahmin) → will." }
+];
+
+const LETTERS = ["A","B","C","D","E"];
+const SECTIONS = [...new Set(QUESTIONS.map(q => q.s))];
+const app = document.getElementById("app");
+const prog = document.getElementById("prog");
+const sub = document.getElementById("sub");
+
+let state = { list: [], i: 0, answers: [], picked: null };
+
+function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+function home() {
+  prog.style.width = "0";
+  sub.textContent = "Hit the Target – YDT Grade 11";
+  const rows = SECTIONS.map((s, k) => {
+    const c = QUESTIONS.filter(q => q.s === s).length;
+    return `<label><input type="checkbox" class="sec" value="${k}" checked> ${esc(s)}<span class="n">${c} soru</span></label>`;
+  }).join("");
+  app.innerHTML = `
+    <div class="card">
+      <h2>Bölümleri seç</h2>
+      <div class="muted">Toplam ${QUESTIONS.length} future tense sorusu</div>
+      <div class="sections" style="margin-top:8px">${rows}</div>
+      <label class="toggle"><input type="checkbox" id="mix"> Soruları karışık sırayla sor</label>
+      <button class="btn" id="start">Başla</button>
+    </div>`;
+  const startBtn = document.getElementById("start");
+  const update = () => { startBtn.disabled = !document.querySelectorAll(".sec:checked").length; };
+  document.querySelectorAll(".sec").forEach(el => el.addEventListener("change", update));
+  startBtn.addEventListener("click", () => {
+    const chosen = [...document.querySelectorAll(".sec:checked")].map(el => SECTIONS[+el.value]);
+    let list = QUESTIONS.filter(q => chosen.includes(q.s));
+    if (document.getElementById("mix").checked) list = shuffle(list);
+    state = { list, i: 0, answers: [], picked: null };
+    show();
+  });
+}
+
+function show() {
+  const q = state.list[state.i];
+  const total = state.list.length;
+  prog.style.width = (state.i / total * 100) + "%";
+  sub.textContent = `Soru ${state.i + 1} / ${total}`;
+  const opts = q.o.map((t, k) =>
+    `<button class="opt" data-k="${k}"><span class="l">${LETTERS[k]})</span><span>${esc(t)}</span></button>`).join("");
+  app.innerHTML = `
+    <div class="card">
+      <div class="meta"><span class="tag">${esc(q.s)}</span><span>Kitaptaki soru ${q.n}</span></div>
+      <div class="q">${esc(q.q)}</div>
+      <div id="opts">${opts}</div>
+      <div id="fb"></div>
+      <button class="btn" id="next" style="display:none">${state.i + 1 < total ? "Sonraki soru" : "Sonucu gör"}</button>
+    </div>
+    <button class="btn ghost" id="quit">Ana menüye dön</button>`;
+  document.querySelectorAll(".opt").forEach(b => b.addEventListener("click", () => pick(+b.dataset.k)));
+  document.getElementById("next").addEventListener("click", next);
+  document.getElementById("quit").addEventListener("click", home);
+  window.scrollTo(0, 0);
+}
+
+function pick(k) {
+  const q = state.list[state.i];
+  if (state.answers[state.i] !== undefined) return;
+  state.answers[state.i] = k;
+  const btns = document.querySelectorAll(".opt");
+  btns.forEach((b, j) => {
+    b.disabled = true;
+    if (j === q.a) b.classList.add("correct");
+    else if (j === k) b.classList.add("wrong");
+  });
+  const ok = k === q.a;
+  document.getElementById("fb").innerHTML = `
+    <div class="fb ${ok ? "ok" : "bad"}">
+      <b>${ok ? "Doğru!" : "Yanlış. Doğru cevap: " + LETTERS[q.a] + ") " + esc(q.o[q.a])}</b>
+      <span>${esc(q.e)}</span>
+    </div>`;
+  const nb = document.getElementById("next");
+  nb.style.display = "block";
+  nb.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function next() {
+  state.i++;
+  if (state.i < state.list.length) show(); else result();
+}
+
+function result() {
+  prog.style.width = "100%";
+  const total = state.list.length;
+  const correct = state.list.filter((q, k) => state.answers[k] === q.a).length;
+  sub.textContent = "Sonuç";
+  const wrongs = state.list.map((q, k) => ({ q, k })).filter(x => state.answers[x.k] !== x.q.a);
+  const review = wrongs.length ? `
+    <div class="card review" style="margin-top:14px">
+      <h2>Yanlış yaptığın sorular</h2>
+      ${wrongs.map(({ q, k }) => `
+        <div class="item">
+          <div class="h">${esc(q.s)} · Soru ${q.n}</div>
+          <div>${esc(q.q)}</div>
+          <div class="muted">Senin cevabın: ${LETTERS[state.answers[k]]}) ${esc(q.o[state.answers[k]])}</div>
+          <div style="color:var(--ok)">Doğru: ${LETTERS[q.a]}) ${esc(q.o[q.a])}</div>
+          <div class="muted">${esc(q.e)}</div>
+        </div>`).join("")}
+    </div>` : "";
+  app.innerHTML = `
+    <div class="card">
+      <div class="score">
+        <div class="big">${correct} / ${total}</div>
+        <div class="pct">%${Math.round(correct / total * 100)} başarı</div>
+      </div>
+      <div class="row">
+        ${wrongs.length ? '<button class="btn ghost" id="retryWrong">Yanlışları tekrar çöz</button>' : ""}
+        <button class="btn" id="again">Baştan başla</button>
+      </div>
+    </div>
+    ${review}`;
+  document.getElementById("again").addEventListener("click", home);
+  const rw = document.getElementById("retryWrong");
+  if (rw) rw.addEventListener("click", () => {
+    state = { list: wrongs.map(x => x.q), i: 0, answers: [], picked: null };
+    show();
+  });
+  window.scrollTo(0, 0);
+}
+
+// Android geri tuşu: ana menüdeyken uygulamadan çık, değilse ana menüye dön
+window.handleBack = function () {
+  if (document.getElementById("start")) return "exit";
+  home();
+  return "handled";
+};
+
+home();
+</script>
+</body>
+</html>

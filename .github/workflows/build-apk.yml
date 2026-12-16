@@ -1,0 +1,46 @@
+name: APK derle
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle 8.7 kur
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: APK derle
+        run: gradle assembleDebug --no-daemon
+
+      - name: APK'yı yeniden adlandır
+        run: cp app/build/outputs/apk/debug/app-debug.apk FutureTenseQuiz.apk
+
+      - name: APK'yı Actions sayfasına yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: FutureTenseQuiz-apk
+          path: FutureTenseQuiz.apk
+
+      - name: Releases sayfasında yayınla
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Future Tense Quiz v1.0.${{ github.run_number }}
+          files: FutureTenseQuiz.apk
