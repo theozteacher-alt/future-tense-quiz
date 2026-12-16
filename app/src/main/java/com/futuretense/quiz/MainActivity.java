@@ -47,6 +47,9 @@ public class MainActivity extends Activity {
 
     private File pendingApk = null;      // izin verildikten sonra kurulacak APK
     private boolean updateDialogShown = false;
+    private long lastCheck = 0;
+    private boolean contentPending = false;
+    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
 
     // ------------------------------------------------------------------
     // Açılış
@@ -75,6 +78,14 @@ public class MainActivity extends Activity {
             webView.loadUrl(startUrl());
         }
 
+        maybeCheck();
+    }
+
+    /** En fazla dakikada bir güncelleme kontrolü (açılışta ve uygulama her öne geldiğinde). */
+    private void maybeCheck() {
+        long now = System.currentTimeMillis();
+        if (now - lastCheck < 60000) return;
+        lastCheck = now;
         checkForUpdates();
     }
 
@@ -87,6 +98,7 @@ public class MainActivity extends Activity {
             pendingApk = null;
             launchInstaller(apk);
         }
+        maybeCheck();
     }
 
     // ------------------------------------------------------------------
@@ -173,10 +185,16 @@ public class MainActivity extends Activity {
 
     /** Yeni içerik hazır: kullanıcı ana menüdeyse hemen yükle, değilse bir sonraki açılışta. */
     private void applyNewContent() {
+        contentPending = true;
         webView.evaluateJavascript("(typeof appScreen === 'string' ? appScreen : 'menu')", value -> {
+            if (!contentPending) return;
             if (value != null && value.contains("menu")) {
+                contentPending = false;
                 webView.loadUrl(startUrl());
                 Toast.makeText(this, "Yeni içerik yüklendi", Toast.LENGTH_SHORT).show();
+            } else {
+                // Öğrenci başka bir ekrandaysa ana menüye dönünce yükle
+                handler.postDelayed(this::applyNewContent, 3000);
             }
         });
     }
@@ -390,6 +408,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void stop() {
             if (tts != null) tts.stop();
+        }
+
+        @JavascriptInterface
+        public String appInfo() {
+            int c = Math.max(bundledContentVersion(), downloadedContentVersion());
+            try {
+                return "Sürüm " + getPackageManager().getPackageInfo(getPackageName(), 0).versionName + " · içerik " + c;
+            } catch (Exception e) {
+                return "içerik " + c;
+            }
         }
 
         @JavascriptInterface
