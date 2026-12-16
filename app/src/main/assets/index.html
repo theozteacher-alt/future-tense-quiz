@@ -410,6 +410,11 @@ function home() {
   prog.style.width = "0";
   setTitle("İngilizce Gramer", "English Grammar · YDT Grade 11");
   app.innerHTML = `
+    <button class="menu-btn" id="goQbank" style="border-left-color:#e67e22;background:#fff8ef">
+      <span class="ic">📝</span>
+      <span><div class="t">Konulara Göre Sorular</div>
+      <div class="d">Her konuda en az 50 soru: kelime, cümle, zaman, modal, resimli ve dinleme soruları.</div></span>
+    </button>
     <button class="menu-btn" id="goModals" style="border-left-color:#1f5fbf">
       <span class="ic">🔊</span>
       <span><div class="t">Modal Verbs</div>
@@ -441,6 +446,7 @@ function home() {
       <div class="d">Hit the Target kitabından ${QUESTIONS.length} soru, açıklamalı cevaplar.</div></span>
     </button>`;
   try { if (native() && native().appInfo) app.insertAdjacentHTML("beforeend", `<div class="muted" style="text-align:center;margin-top:18px">${esc(native().appInfo())}</div>`); } catch (e) {}
+  document.getElementById("goQbank").addEventListener("click", () => qbankHome());
   document.getElementById("goOsym").addEventListener("click", osymView);
   document.getElementById("goYdt").addEventListener("click", () => {
     const ti = TOPICS.findIndex(t => t.en.startsWith("YDT Gramer"));
@@ -545,6 +551,7 @@ window.handleBack = function () {
   if (appScreen === "menu") return "exit";
   if (appScreen === "theme") { topicsHome(); return "handled"; }
   if (appScreen === "scene") { scenesHome(); return "handled"; }
+  if (appScreen === "qrun") { qbankHome(); return "handled"; }
   if (appScreen === "quiz" && !document.getElementById("start")) { quizHome(); return "handled"; }
   home();
   return "handled";
@@ -555,5 +562,6 @@ home();
 <script src="topics-ui.js"></script>
 <script src="art.js"></script>
 <script src="scenes.js"></script>
+<script src="questions.js"></script>
 </body>
 </html>
