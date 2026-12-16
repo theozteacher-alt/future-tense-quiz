@@ -56,16 +56,53 @@
   .review .h { font-weight: 600; margin-bottom: 2px; }
   .muted { color: var(--muted); font-size: 13px; }
   h2 { font-size: 17px; margin: 0 0 6px; }
+
+  /* Ana menü */
+  .menu-btn { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; border: 0;
+    background: var(--card); border-radius: 14px; padding: 18px; margin-bottom: 12px; cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06); font-family: inherit; color: var(--ink); border-left: 6px solid var(--brand); }
+  .menu-btn .ic { font-size: 30px; line-height: 1; }
+  .menu-btn .t { font-size: 17px; font-weight: 700; }
+  .menu-btn .d { font-size: 13px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+
+  /* Modal Verbs */
+  .sec-head { border-radius: 12px; color: #fff; padding: 14px 16px; margin-bottom: 12px; }
+  .sec-head .en { font-size: 19px; font-weight: 700; }
+  .sec-head .tr { font-size: 14px; opacity: .9; margin-top: 2px; }
+  .sec-head .form { font-size: 13px; opacity: .85; margin-top: 6px; font-family: monospace; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .chip { border: 1.5px solid var(--line); background: #fff; color: var(--ink); border-radius: 20px;
+    padding: 8px 14px; font-size: 14px; font-family: inherit; cursor: pointer; }
+  .chip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .mcard { background: var(--card); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;
+    border-left: 5px solid var(--sec, var(--brand)); box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .mcard.playing { box-shadow: 0 0 0 2.5px var(--sec, var(--brand)); }
+  .mname { font-weight: 700; color: var(--sec, var(--brand)); font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .mnote { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .say { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left; border: 0; background: transparent;
+    padding: 6px 0 2px; font-family: inherit; font-size: 16px; color: var(--ink); cursor: pointer; line-height: 1.45; }
+  .say .spk { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--sec, var(--brand)); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 15px; margin-top: -2px; }
+  .say:active .spk { transform: scale(.92); }
+  .mtr { font-size: 14px; color: var(--muted); font-style: italic; margin-left: 40px; line-height: 1.4; }
+  .hide-tr .mtr { display: none; }
+  .mini-spk { border: 0; background: transparent; font-size: 16px; padding: 0 2px; cursor: pointer; }
+  .warn { background: #fff4d6; color: #7a5200; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; line-height: 1.45; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 2px; }
+  .tabs button { flex: none; border: 0; border-radius: 18px; padding: 8px 12px; font-size: 13px; font-weight: 600;
+    background: #fff; color: var(--ink); font-family: inherit; cursor: pointer; }
+  .tabs button.on { color: #fff; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Future Tense Quiz</h1>
+  <h1 id="title">İngilizce Gramer</h1>
   <div class="sub" id="sub">Hit the Target – YDT Grade 11</div>
   <div class="bar"><div id="prog"></div></div>
 </header>
 <main id="app"></main>
 
+<script src="modals.js"></script>
 <script>
 const QUESTIONS = [
   // Tenses – Test 1
@@ -176,9 +213,10 @@ function shuffle(arr) {
   return a;
 }
 
-function home() {
+function quizHome() {
+  stopSpeech();
   prog.style.width = "0";
-  sub.textContent = "Hit the Target – YDT Grade 11";
+  setTitle("Future Tense Quiz", "Hit the Target – YDT Grade 11");
   const rows = SECTIONS.map((s, k) => {
     const c = QUESTIONS.filter(q => q.s === s).length;
     return `<label><input type="checkbox" class="sec" value="${k}" checked> ${esc(s)}<span class="n">${c} soru</span></label>`;
@@ -190,7 +228,9 @@ function home() {
       <div class="sections" style="margin-top:8px">${rows}</div>
       <label class="toggle"><input type="checkbox" id="mix"> Soruları karışık sırayla sor</label>
       <button class="btn" id="start">Başla</button>
-    </div>`;
+    </div>
+    <button class="btn ghost" id="toMenu">Ana menüye dön</button>`;
+  document.getElementById("toMenu").addEventListener("click", home);
   const startBtn = document.getElementById("start");
   const update = () => { startBtn.disabled = !document.querySelectorAll(".sec:checked").length; };
   document.querySelectorAll(".sec").forEach(el => el.addEventListener("change", update));
@@ -218,10 +258,10 @@ function show() {
       <div id="fb"></div>
       <button class="btn" id="next" style="display:none">${state.i + 1 < total ? "Sonraki soru" : "Sonucu gör"}</button>
     </div>
-    <button class="btn ghost" id="quit">Ana menüye dön</button>`;
+    <button class="btn ghost" id="quit">Bölüm seçimine dön</button>`;
   document.querySelectorAll(".opt").forEach(b => b.addEventListener("click", () => pick(+b.dataset.k)));
   document.getElementById("next").addEventListener("click", next);
-  document.getElementById("quit").addEventListener("click", home);
+  document.getElementById("quit").addEventListener("click", quizHome);
   window.scrollTo(0, 0);
 }
 
@@ -281,7 +321,7 @@ function result() {
       </div>
     </div>
     ${review}`;
-  document.getElementById("again").addEventListener("click", home);
+  document.getElementById("again").addEventListener("click", quizHome);
   const rw = document.getElementById("retryWrong");
   if (rw) rw.addEventListener("click", () => {
     state = { list: wrongs.map(x => x.q), i: 0, answers: [], picked: null };
@@ -290,9 +330,161 @@ function result() {
   window.scrollTo(0, 0);
 }
 
-// Android geri tuşu: ana menüdeyken uygulamadan çık, değilse ana menüye dön
+// ---------- Başlık ----------
+function setTitle(t, st) {
+  document.getElementById("title").textContent = t;
+  sub.textContent = st;
+}
+
+// ---------- Ses (Amerikan İngilizcesi) ----------
+// Android'de uygulamanın TextToSpeech köprüsü (AndroidTTS) kullanılır, tarayıcıda speechSynthesis.
+let speechRate = 1.0;
+let playQueue = [];
+let playingId = null;
+const native = () => (window.AndroidTTS && typeof window.AndroidTTS.speak === "function") ? window.AndroidTTS : null;
+
+function markPlaying(id) {
+  document.querySelectorAll(".mcard.playing").forEach(el => el.classList.remove("playing"));
+  playingId = id;
+  if (id) {
+    const el = document.getElementById(id);
+    if (el) { el.classList.add("playing"); el.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  }
+}
+
+function speakNow(text, id) {
+  const n = native();
+  if (n) { n.speak(text, String(speechRate), id || ""); return; }
+  if (!("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US"; u.rate = speechRate;
+  const v = speechSynthesis.getVoices().find(v => v.lang === "en-US" || v.lang === "en_US");
+  if (v) u.voice = v;
+  u.onstart = () => window.onTtsStart(id || "");
+  u.onend = () => window.onTtsDone(id || "");
+  speechSynthesis.speak(u);
+}
+
+function say(text, id) {
+  stopSpeech();
+  speakNow(text, id);
+}
+
+function stopSpeech() {
+  playQueue = [];
+  const n = native();
+  if (n) n.stop(); else if ("speechSynthesis" in window) speechSynthesis.cancel();
+  markPlaying(null);
+  const pa = document.getElementById("playAll");
+  if (pa) pa.textContent = "▶ Hepsini dinle";
+}
+
+function playAll(items) {
+  stopSpeech();
+  playQueue = items.slice();
+  const pa = document.getElementById("playAll");
+  if (pa) pa.textContent = "■ Durdur";
+  playNext();
+}
+
+function playNext() {
+  if (!playQueue.length) { stopSpeech(); return; }
+  const it = playQueue.shift();
+  speakNow(it.text, it.id);
+}
+
+// Ses motoru bu fonksiyonları çağırır
+window.onTtsStart = function (id) { if (id) markPlaying(id); };
+window.onTtsDone = function (id) {
+  if (playQueue.length) setTimeout(playNext, 450);
+  else if (id && playingId === id) { markPlaying(null); const pa = document.getElementById("playAll"); if (pa) pa.textContent = "▶ Hepsini dinle"; }
+};
+
+// ---------- Ana menü ----------
+let screen = "menu";
+
+function home() {
+  stopSpeech();
+  screen = "menu";
+  prog.style.width = "0";
+  setTitle("İngilizce Gramer", "English Grammar · YDT Grade 11");
+  app.innerHTML = `
+    <button class="menu-btn" id="goModals" style="border-left-color:#1f5fbf">
+      <span class="ic">🔊</span>
+      <span><div class="t">Modal Verbs</div>
+      <div class="d">Her modal için örnek cümle ve Türkçesi. İngilizce cümleye dokun, Amerikan aksanıyla dinle.</div></span>
+    </button>
+    <button class="menu-btn" id="goQuiz">
+      <span class="ic">📝</span>
+      <span><div class="t">Future Tense Quiz</div>
+      <div class="d">Hit the Target kitabından ${QUESTIONS.length} soru, açıklamalı cevaplar.</div></span>
+    </button>`;
+  document.getElementById("goModals").addEventListener("click", () => modalsView(0));
+  document.getElementById("goQuiz").addEventListener("click", () => { screen = "quiz"; quizHome(); });
+}
+
+// ---------- Modal Verbs ekranı ----------
+let hideTr = false;
+
+function modalsView(secIdx) {
+  stopSpeech();
+  screen = "modals";
+  const sec = MODAL_SECTIONS[secIdx];
+  prog.style.width = "0";
+  setTitle("Modal Verbs", "Örnek cümleler · Example sentences");
+  const tabs = MODAL_SECTIONS.map((s, k) =>
+    `<button data-k="${k}" class="${k === secIdx ? "on" : ""}" style="${k === secIdx ? "background:" + s.color : ""}">${esc(s.en)}</button>`).join("");
+  const cards = sec.items.map((it, k) => `
+    <div class="mcard" id="c${k}" style="--sec:${sec.color}">
+      <div class="mname"><span>${esc(it.m)}</span>
+        <button class="mini-spk" data-say="${esc(it.m.replace(/\(.*?\)/g, "").trim())}" aria-label="Dinle">🔈</button></div>
+      ${it.note ? `<div class="mnote">${esc(it.note)}</div>` : ""}
+      <button class="say" data-k="${k}"><span class="spk">🔊</span><span>${esc(it.en)}</span></button>
+      <div class="mtr">${esc(it.tr)}</div>
+    </div>`).join("");
+  const warn = native() && !native().isReady() ? `<div class="warn" id="ttsWarn">Amerikan İngilizcesi sesi hazırlanıyor. Ses gelmezse telefonda <b>Ayarlar → Erişilebilirlik → Metin okuma</b> bölümünden "English (United States)" ses paketini indir.</div>` : "";
+  app.innerHTML = `
+    <div class="tabs">${tabs}</div>
+    <div class="sec-head" style="background:${sec.color}">
+      <div class="en">${esc(sec.en)}</div>
+      <div class="tr">${esc(sec.tr)}</div>
+      <div class="form">${esc(sec.form)}</div>
+    </div>
+    ${warn}
+    <div class="tools">
+      <button class="chip" id="playAll">▶ Hepsini dinle</button>
+      <button class="chip ${speechRate < 1 ? "on" : ""}" id="slow">🐢 Yavaş</button>
+      <button class="chip ${hideTr ? "on" : ""}" id="hideTr">Türkçeyi gizle</button>
+    </div>
+    <div id="cards" class="${hideTr ? "hide-tr" : ""}">${cards}</div>
+    <button class="btn ghost" id="back">Ana menüye dön</button>`;
+  document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => modalsView(+b.dataset.k)));
+  document.querySelectorAll(".say").forEach(b => b.addEventListener("click", () => {
+    const k = +b.dataset.k; say(sec.items[k].en, "c" + k);
+  }));
+  document.querySelectorAll(".mini-spk").forEach(b => b.addEventListener("click", () => say(b.dataset.say, "")));
+  document.getElementById("playAll").addEventListener("click", () => {
+    if (playQueue.length || playingId) { stopSpeech(); return; }
+    playAll(sec.items.map((it, k) => ({ text: it.en, id: "c" + k })));
+  });
+  document.getElementById("slow").addEventListener("click", e => {
+    speechRate = speechRate < 1 ? 1.0 : 0.7;
+    e.currentTarget.classList.toggle("on", speechRate < 1);
+  });
+  document.getElementById("hideTr").addEventListener("click", e => {
+    hideTr = !hideTr;
+    e.currentTarget.classList.toggle("on", hideTr);
+    document.getElementById("cards").classList.toggle("hide-tr", hideTr);
+  });
+  document.getElementById("back").addEventListener("click", home);
+  if (warn) setTimeout(() => { const w = document.getElementById("ttsWarn"); if (w && native() && native().isReady()) w.remove(); }, 1500);
+  window.scrollTo(0, 0);
+}
+
+// Android geri tuşu: ana menüdeyken uygulamadan çık, değilse bir üst ekrana dön
 window.handleBack = function () {
-  if (document.getElementById("start")) return "exit";
+  if (screen === "menu") return "exit";
+  if (screen === "quiz" && !document.getElementById("start")) { quizHome(); return "handled"; }
   home();
   return "handled";
 };
