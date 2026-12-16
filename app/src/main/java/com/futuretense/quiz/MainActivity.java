@@ -66,7 +66,18 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(true);
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            // İnternet bağlantıları (ör. ÖSYM kitapçığı) telefonun tarayıcısında / PDF okuyucusunda açılır
+            @Override
+            @SuppressWarnings("deprecation")
+            public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+                    openExternal(url);
+                    return true;
+                }
+                return false;
+            }
+        });
         webView.addJavascriptInterface(new TtsBridge(), "AndroidTTS");
         setContentView(webView);
 
@@ -130,6 +141,14 @@ public class MainActivity extends Activity {
             return Uri.fromFile(index).toString();
         }
         return "file:///android_asset/index.html";
+    }
+
+    private void openExternal(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) {
+            Toast.makeText(this, "Bağlantı açılamadı.", Toast.LENGTH_LONG).show();
+        }
     }
 
     private int installedVersionCode() {
@@ -408,6 +427,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void stop() {
             if (tts != null) tts.stop();
+        }
+
+        @JavascriptInterface
+        public void openUrl(String url) {
+            if (url != null && (url.startsWith("https://") || url.startsWith("http://"))) {
+                runOnUiThread(() -> openExternal(url));
+            }
         }
 
         @JavascriptInterface
