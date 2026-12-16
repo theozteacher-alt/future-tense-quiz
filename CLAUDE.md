@@ -35,3 +35,7 @@ Bu repo "İngilizce Gramer" Android uygulamasıdır (eski adı: Future Tense Qui
 - İngilizce cümleler dokununca Amerikan İngilizcesiyle (en-US) okunabilir olmalı.
 - Arayüz dili Türkçe; kullanıcı öğretmen, uygulama öğrenciler (çocuklar) için.
 - Push öncesi arayüz tarayıcıda (Playwright) hata vermeden açılmalı.
+
+## Verimli çalışma (kullanıcı isteği)
+- Kodlama yaparken kotayı gereksiz harcama: sadece gereken dosyaları oku, büyük dosyaları baştan
+  yazmak yerine küçük düzenlemeler yap, gereksiz test/derleme tekrarı ve uzun açıklama yapma.
